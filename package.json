@@ -1,0 +1,46 @@
+{
+  "name": "cursor-chat-recovery",
+  "version": "1.0.0",
+  "description": "A comprehensive toolkit for recovering lost chat history from Cursor's workspace storage",
+  "main": "clean_history.js",
+  "scripts": {
+    "clean": "node clean_history.js",
+    "export": "python3 export_chats.py",
+    "list": "node clean_history.js list",
+    "test": "python3 test_tools.py",
+    "workflow": "./example_workflow.sh"
+  },
+  "dependencies": {
+    "commander": "^11.0.0"
+  },
+  "keywords": [
+    "cursor",
+    "chat",
+    "recovery",
+    "history",
+    "sqlite",
+    "workspace",
+    "export",
+    "conversation",
+    "debugging",
+    "code-snippets"
+  ],
+  "author": "Cursor Chat Recovery Tools",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/cursor-chat-recovery.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/cursor-chat-recovery/issues"
+  },
+  "homepage": "https://github.com/yourusername/cursor-chat-recovery#readme",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ]
+}

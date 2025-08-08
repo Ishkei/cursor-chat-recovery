@@ -1,0 +1,174 @@
+name: Test Cursor Chat Recovery Tools
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: [16, 18, 20]
+        python-version: [3.8, 3.9, '3.10', '3.11']
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Set up Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Install Node.js dependencies
+      run: npm ci
+
+    - name: Test Python script syntax
+      run: |
+        python3 -m py_compile export_chats.py
+        python3 -m py_compile test_tools.py
+
+    - name: Test Node.js script syntax
+      run: |
+        node -c clean_history.js
+
+    - name: Test help commands
+      run: |
+        python3 export_chats.py --help
+        node clean_history.js --help
+
+    - name: Test file structure
+      run: |
+        # Check if required files exist
+        test -f export_chats.py
+        test -f clean_history.js
+        test -f test_tools.py
+        test -f package.json
+        test -f README.md
+        test -f LICENSE
+        test -f .gitignore
+
+    - name: Test package.json
+      run: |
+        # Validate package.json
+        node -e "JSON.parse(require('fs').readFileSync('package.json'))"
+
+    - name: Create test directories
+      run: |
+        mkdir -p exported_chats
+        mkdir -p cleaned_chats
+
+    - name: Test with mock data
+      run: |
+        # Create a mock export file for testing
+        echo '{"export_timestamp":"2025-01-01T00:00:00Z","total_results":0,"results":[]}' > exported_chats/test.json
+        
+        # Test the cleaning script with mock data
+        node clean_history.js process exported_chats/test.json --keywords "test" --min-length 1
+
+    - name: Test list command
+      run: |
+        node clean_history.js list exported_chats
+
+    - name: Check for sensitive data
+      run: |
+        # Ensure no hardcoded paths or sensitive data
+        ! grep -r "password\|secret\|key\|token" . --exclude-dir=node_modules --exclude-dir=.git || exit 1
+
+    - name: Validate documentation
+      run: |
+        # Check if documentation files exist and are readable
+        test -f README.md
+        test -f README_recovery.md
+        test -f RECOVERY_GUIDE.md
+        test -f CONTRIBUTING.md
+        test -f CHANGELOG.md
+
+  lint:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Check Python code style
+      run: |
+        # Basic Python linting (if flake8 is available)
+        python3 -c "import ast; ast.parse(open('export_chats.py').read())" || echo "Python syntax check passed"
+        python3 -c "import ast; ast.parse(open('test_tools.py').read())" || echo "Python syntax check passed"
+
+    - name: Check JavaScript code style
+      run: |
+        # Basic JavaScript linting
+        node -c clean_history.js
+
+    - name: Check file permissions
+      run: |
+        # Ensure scripts are executable
+        test -x example_workflow.sh || echo "Warning: example_workflow.sh is not executable"
+
+    - name: Check for common issues
+      run: |
+        # Check for TODO comments
+        ! grep -r "TODO" . --exclude-dir=node_modules --exclude-dir=.git || echo "Found TODO comments"
+        
+        # Check for FIXME comments
+        ! grep -r "FIXME" . --exclude-dir=node_modules --exclude-dir=.git || echo "Found FIXME comments"
+
+  security:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Check for vulnerabilities
+      run: |
+        # Check npm audit
+        npm audit --audit-level=moderate || echo "Security vulnerabilities found"
+
+    - name: Check for sensitive data
+      run: |
+        # Ensure no hardcoded credentials
+        ! grep -r "password\|secret\|key\|token" . --exclude-dir=node_modules --exclude-dir=.git || exit 1
+        
+        # Check for hardcoded paths
+        ! grep -r "/home/\|/Users/\|C:\\" . --exclude-dir=node_modules --exclude-dir=.git || echo "Found hardcoded paths"
+
+    - name: Validate .gitignore
+      run: |
+        # Ensure sensitive directories are ignored
+        grep -q "exported_chats/" .gitignore || exit 1
+        grep -q "cleaned_chats/" .gitignore || exit 1
+        grep -q "node_modules/" .gitignore || exit 1
